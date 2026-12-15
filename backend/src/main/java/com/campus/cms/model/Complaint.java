@@ -1,4 +1,3 @@
-
 package com.campus.cms.model;
 
 import org.springframework.data.annotation.Id;
@@ -23,6 +22,10 @@ public class Complaint {
     private String status = "NOT_STARTED";
 
     private String assignedTo;
+    private String assignedWorkerId;
+    private String assignedWorkerName;
+    private String assignedWorkerEmail;
+
     private String adminDescription;
     private String proofPhoto;
 
@@ -55,6 +58,15 @@ public class Complaint {
 
     public String getAssignedTo() { return assignedTo; }
     public void setAssignedTo(String assignedTo) { this.assignedTo = assignedTo; }
+
+    public String getAssignedWorkerId() { return assignedWorkerId; }
+    public void setAssignedWorkerId(String assignedWorkerId) { this.assignedWorkerId = assignedWorkerId; }
+
+    public String getAssignedWorkerName() { return assignedWorkerName; }
+    public void setAssignedWorkerName(String assignedWorkerName) { this.assignedWorkerName = assignedWorkerName; }
+
+    public String getAssignedWorkerEmail() { return assignedWorkerEmail; }
+    public void setAssignedWorkerEmail(String assignedWorkerEmail) { this.assignedWorkerEmail = assignedWorkerEmail; }
 
     public String getAdminDescription() { return adminDescription; }
     public void setAdminDescription(String adminDescription) { this.adminDescription = adminDescription; }

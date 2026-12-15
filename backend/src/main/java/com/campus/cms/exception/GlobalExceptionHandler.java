@@ -1,6 +1,7 @@
 
 package com.campus.cms.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.*;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -56,9 +57,8 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, e.getMessage(), null);
     }
 
-    @ExceptionHandler(DuplicateKeyException.class)
-    public ResponseEntity<Map<String, Object>> duplicate(
-            DuplicateKeyException e) {
+    @ExceptionHandler({DuplicateKeyException.class, DataIntegrityViolationException.class})
+    public ResponseEntity<Map<String, Object>> duplicate(Exception e) {
 
         return body(
             HttpStatus.CONFLICT,

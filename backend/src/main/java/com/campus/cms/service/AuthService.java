@@ -64,4 +64,38 @@ public class AuthService {
         }
         return new AuthResponse(jwt.generate(u), UserResponse.from(u));
     }
+
+    public void resetPassword(String email, String portal, String currentPassword, String newPassword) {
+        if (email == null || email.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Email is required");
+        }
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Current password is required");
+        }
+        if (newPassword == null || newPassword.length() < 8) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "New password must be at least 8 characters");
+        }
+
+        User u = users.findByEmail(email.trim().toLowerCase())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No account found with this email"));
+
+        if (portal != null && !portal.isBlank()) {
+            Role expectedRole;
+            try {
+                expectedRole = Role.valueOf(portal.trim().toUpperCase());
+            } catch (IllegalArgumentException ex) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid portal type");
+            }
+            if (u.getRole() != expectedRole) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "This email does not belong to the " + portal + " portal");
+            }
+        }
+
+        if (!encoder.matches(currentPassword, u.getPassword())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Current password is incorrect");
+        }
+
+        u.setPassword(encoder.encode(newPassword));
+        users.save(u);
+    }
 }

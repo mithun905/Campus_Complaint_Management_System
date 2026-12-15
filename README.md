@@ -23,8 +23,25 @@ export BOOTSTRAP_ADMIN_EMAIL="admin@yourcampus.edu"
 export BOOTSTRAP_ADMIN_PASSWORD="ChooseAStrongPassw0rd"
 mvn spring-boot:run
 ```
-(Windows PowerShell: `$env:MONGODB_URI="..."`.) The bootstrap variables create the FIRST admin only when
-no admin exists; remove them afterwards. Further admins are created by admins in the UI/API.
+
+In Windows PowerShell, set the required variables in the same terminal before starting Maven:
+```powershell
+cd backend
+$env:MONGODB_URI = "mongodb://localhost:27017/campus_cms"
+$bytes = New-Object byte[] 48
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+$rng.Dispose()
+$env:BOOTSTRAP_ADMIN_NAME = "Campus Admin"
+$env:BOOTSTRAP_ADMIN_EMAIL = "admin@yourcampus.edu"
+$env:BOOTSTRAP_ADMIN_PASSWORD = "ChooseAStrongPassw0rd"
+mvn spring-boot:run
+```
+
+The bootstrap variables create the FIRST admin only when no admin exists; remove them afterwards. Further admins
+are created by admins in the UI/API. The JWT secret must be a Base64 string of at least 32 bytes; generate a new
+one for your environment and keep it private.
 
 ## Run the frontend
 ```bash

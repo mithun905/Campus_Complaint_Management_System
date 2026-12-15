@@ -1,4 +1,3 @@
-
 package com.campus.cms.controller;
 
 import com.campus.cms.model.Complaint;
@@ -13,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @RestController
@@ -45,7 +45,6 @@ public class ComplaintController {
                 + Base64.getEncoder().encodeToString(file.getBytes());
     }
 
-    // STUDENT: Submit complaint
     @PostMapping(value = "/student/complaints",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Complaint createComplaint(
@@ -72,7 +71,6 @@ public class ComplaintController {
                 student, category, description.trim(), imageToBase64(photo));
     }
 
-    // STUDENT: View own complaints
     @GetMapping("/student/complaints")
     public List<Complaint> getStudentComplaints(
             @AuthenticationPrincipal User student) {
@@ -80,17 +78,54 @@ public class ComplaintController {
         return service.getStudentComplaints(student.getId());
     }
 
-    // ADMIN: View all complaints
+    @PostMapping(value = "/student/complaints/{id}",
+        consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Complaint updateStudentComplaint(
+            @PathVariable("id") String id,
+            @AuthenticationPrincipal User student,
+            @RequestParam String category,
+            @RequestParam String description,
+            @RequestParam(required = false) MultipartFile photo
+    ) throws IOException {
+
+        if (student == null) {
+            throw new IllegalArgumentException("Student authentication required");
+        }
+
+        if (!Set.of("Electrical", "Carpenter", "Plumber", "Others")
+                .contains(category)) {
+            throw new IllegalArgumentException("Invalid complaint category");
+        }
+
+        if (description == null || description.isBlank()) {
+            throw new IllegalArgumentException("Description is required");
+        }
+
+        return service.updateStudentComplaint(
+                id, student.getId(), category, description.trim(), imageToBase64(photo));
+    }
+
+    @DeleteMapping("/student/complaints/{id}")
+    public void deleteStudentComplaint(
+            @PathVariable("id") String id,
+            @AuthenticationPrincipal User student) {
+
+        if (student == null) {
+            throw new IllegalArgumentException("Student authentication required");
+        }
+
+        service.deleteStudentComplaint(id, student.getId());
+    }
+
     @GetMapping("/admin/complaints")
     public List<Complaint> getAllComplaints() {
         return service.getAllComplaints();
     }
 
-    // ADMIN: Update status and completion proof
     @PatchMapping(value = "/admin/complaints/{id}/status",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Complaint updateStatus(
-            @PathVariable String id,
+            @PathVariable("id") String id,
             @RequestParam String status,
             @RequestParam(required = false) String adminDescription,
             @RequestParam(required = false) MultipartFile proofPhoto
@@ -112,5 +147,47 @@ public class ComplaintController {
 
         return service.updateStatus(
                 id, status, adminDescription, image);
+    }
+
+    @PostMapping("/admin/complaints/{id}/assign")
+    public Complaint assignWorker(
+            @PathVariable("id") String id,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String workerId = body != null ? body.get("workerId") : null;
+        return service.assignWorker(id, workerId);
+    }
+        @GetMapping("/worker/complaints")
+    public List<Complaint> getWorkerComplaints(
+            @AuthenticationPrincipal User worker) {
+        if (worker == null) {
+            throw new IllegalArgumentException("Worker authentication required");
+        }
+        return service.getWorkerComplaints(worker.getId());
+    }
+
+    @PatchMapping(value = "/worker/complaints/{id}/status",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Complaint updateWorkerStatus(
+            @PathVariable("id") String id,
+            @AuthenticationPrincipal User worker,
+            @RequestParam String status,
+            @RequestParam(required = false) String adminDescription,
+            @RequestParam(required = false) MultipartFile proofPhoto
+    ) throws IOException {
+        if (worker == null) {
+            throw new IllegalArgumentException("Worker authentication required");
+        }
+        if (!Set.of("NOT_STARTED", "IN_PROGRESS", "COMPLETED").contains(status)) {
+            throw new IllegalArgumentException("Invalid complaint status");
+        }
+        if ("COMPLETED".equals(status)
+                && (adminDescription == null || adminDescription.isBlank())
+                && (proofPhoto == null || proofPhoto.isEmpty())) {
+            throw new IllegalArgumentException("Completion description or proof photo is required");
+        }
+
+        String image = imageToBase64(proofPhoto);
+        return service.updateWorkerComplaintStatus(id, worker.getId(), status, adminDescription, image);
     }
 }

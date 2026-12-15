@@ -16,7 +16,6 @@ export class ApiError extends Error {
 let onUnauthorized = () => {}
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn }
 
-/** body: plain object (sent as JSON) or FormData (used for image uploads in later phases) */
 export async function request(path, { method = 'GET', body, auth = true } = {}) {
   const headers = {}
   const token = tokenStore.get()
@@ -43,10 +42,23 @@ export const authApi = {
   login: (email, password, portal) => request('/auth/login', { method: 'POST', auth: false, body: { email, password, portal } }),
   register: (f) => request('/auth/register', { method: 'POST', auth: false, body: f }),
   me: () => request('/auth/me'),
+  listAdmins: () => request('/admin/users'),
   createAdmin: (f) => request('/admin/users', { method: 'POST', body: f }),
+  deleteAdmin: (id) => request(`/admin/users/${id}`, { method: 'DELETE' }),
+  changePassword: (body) => request('/admin/users/password', { method: 'PUT', body }),
+  resetPassword: (body) => request('/auth/reset-password', { method: 'POST', auth: false, body }),
 }
 
+
 export const complaintApi = {
+  getWorkerComplaints: () =>
+    request('/worker/complaints'),
+
+  updateWorkerStatus: (id, formData) =>
+    request(`/worker/complaints/${id}/status`, {
+      method: 'PATCH',
+      body: formData,
+    }),
   create: (formData) =>
     request('/student/complaints', {
       method: 'POST',
@@ -56,6 +68,18 @@ export const complaintApi = {
   getStudentComplaints: () =>
     request('/student/complaints'),
 
+  updateComplaint: (id, formData) =>
+  request(`/student/complaints/${id}`, {
+    method: 'POST',
+    body: formData,
+  }),
+
+
+  deleteComplaint: (id) =>
+    request(`/student/complaints/${id}`, {
+      method: 'DELETE',
+    }),
+
   getAll: () =>
     request('/admin/complaints'),
 
@@ -64,4 +88,15 @@ export const complaintApi = {
       method: 'PATCH',
       body: formData,
     }),
+
+      assignWorker: (id, workerId) =>
+    request(`/admin/complaints/${id}/assign`, {
+      method: 'POST',
+      body: { workerId },
+    }),
+}
+export const workerApi = {
+  list: () => request('/admin/workers'),
+  create: (body) => request('/admin/workers', { method: 'POST', body }),
+  remove: (id) => request(`/admin/workers/${id}`, { method: 'DELETE' }),
 }
